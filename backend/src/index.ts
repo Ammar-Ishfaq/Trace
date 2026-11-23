@@ -5,6 +5,9 @@ import { WebSocketServer } from 'ws'
 import logRoutes from './routes/logs'
 import deviceRoutes from './routes/devices'
 import authRoutes from './routes/auth'
+import metricsRoutes from './routes/metrics'
+import otaRoutes from './routes/ota'
+import aiRoutes from './routes/ai'
 import { authenticate } from './middleware/auth'
 import db from './db'
 
@@ -18,6 +21,11 @@ app.use(express.json({ limit: '50mb' }))
 app.use('/api/auth', authRoutes)
 app.use('/api/logs', authenticate, logRoutes)
 app.use('/api/devices', authenticate, deviceRoutes)
+app.use('/api/metrics', authenticate, metricsRoutes)
+app.use('/api/ota', authenticate, otaRoutes)
+app.use('/api/ai', authenticate, aiRoutes)
+
+
 
 
 

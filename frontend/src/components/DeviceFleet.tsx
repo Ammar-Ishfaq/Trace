@@ -7,10 +7,15 @@ interface Device {
   status: string
 }
 
-export const DeviceFleet: React.FC = () => {
+interface Props {
+  onDeviceSelect: (id: number) => void
+}
+
+export const DeviceFleet: React.FC<Props> = ({ onDeviceSelect }) => {
   const [devices, setDevices] = useState<Device[]>([])
   const [name, setName] = useState('')
   const [port, setPort] = useState('')
+
 
   const fetchDevices = async () => {
     const res = await fetch('/api/devices')
@@ -65,7 +70,15 @@ export const DeviceFleet: React.FC = () => {
         </thead>
         <tbody>
           {devices.map((d) => (
-            <tr key={d.id} style={{ borderBottom: '1px solid #333' }}>
+            <tr 
+              key={d.id} 
+              style={{ 
+                borderBottom: '1px solid #333', 
+                cursor: 'pointer',
+                background: 'transparent'
+              }}
+              onClick={() => onDeviceSelect(d.id)}
+            >
               <td style={{ padding: 12 }}>{d.name}</td>
               <td style={{ padding: 12 }}>{d.port}</td>
               <td style={{ padding: 12 }}>
