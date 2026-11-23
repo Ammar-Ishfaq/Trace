@@ -8,6 +8,7 @@ import authRoutes from './routes/auth'
 import metricsRoutes from './routes/metrics'
 import otaRoutes from './routes/ota'
 import aiRoutes from './routes/ai'
+import protocolRoutes from './routes/protocols'
 import { authenticate } from './middleware/auth'
 import db from './db'
 
@@ -24,6 +25,7 @@ app.use('/api/devices', authenticate, deviceRoutes)
 app.use('/api/metrics', authenticate, metricsRoutes)
 app.use('/api/ota', authenticate, otaRoutes)
 app.use('/api/ai', authenticate, aiRoutes)
+app.use('/api/protocols', authenticate, protocolRoutes)
 
 
 

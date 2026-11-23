@@ -4,7 +4,8 @@ import { DeviceFleet } from './components/DeviceFleet'
 import { AuthPage } from './components/AuthPage'
 import { MemoryProfiler } from './components/MemoryProfiler'
 import { OTAUpdate } from './components/OTAUpdate'
-import { AICopilot } from './components/AICopilot'
+import { ProtocolDecoder } from './components/ProtocolDecoder'
+import { ProtocolPlayground } from './components/ProtocolPlayground'
 import { useAuthStore } from './store/authStore'
 
 const App: React.FC = () => {
@@ -61,10 +62,11 @@ const App: React.FC = () => {
               <OTAUpdate deviceId={selectedDeviceId} />
             </div>
           )}
+          <ProtocolDecoder />
         </main>
         <aside style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
           <DeviceFleet onDeviceSelect={(id) => setSelectedDeviceId(id)} />
-          <AICopilot />
+          <ProtocolPlayground />
         </aside>
       </div>
     </div>
