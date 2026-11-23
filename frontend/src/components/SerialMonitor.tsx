@@ -2,6 +2,7 @@ import React, { useState, useCallback } from 'react'
 import { useSerial } from '../hooks/useSerial'
 import { useLogger } from '../hooks/useLogger'
 import { LogViewer } from './LogViewer'
+import { useAuthStore } from '../store/authStore'
 
 interface SymbolInfo {
   address: string
@@ -13,12 +14,12 @@ export const SerialMonitor: React.FC = () => {
   const [sendText, setSendText] = useState('')
   const [activeSymbol, setActiveSymbol] = useState<SymbolInfo | null>(null)
   const { logRx, logTx } = useLogger('WebSerial')
+  const { token } = useAuthStore()
 
   const handleData = useCallback(
     async (data: string) => {
       logRx(data)
       
-      // PANIC DETECTION logic
       if (data.includes('HardFault') || data.includes('PANIC') || data.includes('Exception')) {
         const addrMatch = data.match(/0x[0-9a-fA-F]{8}/)
         if (addrMatch) {
@@ -26,7 +27,10 @@ export const SerialMonitor: React.FC = () => {
           try {
             const res = await fetch('/api/symbolize', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: { 
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+              },
               body: JSON.stringify({ deviceId: 1, address }) 
             })
             const sym = await res.json()
@@ -37,15 +41,15 @@ export const SerialMonitor: React.FC = () => {
         }
       }
     },
-    [logRx]
+    [logRx, token]
   )
 
   const { isConnected, error, connect, disconnect, send } = useSerial(handleData)
 
   const handleSend = async () => {
     if (!sendText) return
-    await send(sendText + '\n')
-    logTx(sendText + '\n')
+    await send(sendText + '\\n')
+    logTx(sendText + '\\n')
     setSendText('')
   }
 
@@ -154,7 +158,7 @@ export const SerialMonitor: React.FC = () => {
             color: '#fff',
             border: 'none',
             padding: '8px 18px',
-            borderRadius: 4,
+            borderRadius: '4px',
             cursor: isConnected ? 'pointer' : 'not-allowed',
             fontWeight: 'bold',
           }}
