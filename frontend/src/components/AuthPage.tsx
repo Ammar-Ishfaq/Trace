@@ -21,23 +21,28 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode, onSuccess }) => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password })
       })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Auth failed')
       
-      setAuth(data.token, data.userId)
-      onSuccess()
+      const data = await res.json().catch(() => {
+        throw new Error('Server returned invalid response')
+      })
+
+      if (!res.ok) {
+        throw new Error(data.error || 'Authentication failed')
+      }
+      
+      if (data.token && data.userId) {
+        setAuth(data.token, data.userId)
+        onSuccess()
+      } else {
+        throw new Error('Invalid response: Missing token or userId')
+      }
     } catch (e: any) {
       setError(e.message)
     }
   }
 
   return (
-    <div style={{ 
-      display: 'flex', 
-      justifyContent: 'center', 
-      alignItems: 'center', 
-      minHeight: '80vh' 
-    }}>
+    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '80vh' }}>
       <form 
         onSubmit={handleSubmit} 
         style={{ 
@@ -58,6 +63,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode, onSuccess }) => {
           value={email} 
           onChange={e => setEmail(e.target.value)} 
           style={{ padding: 10, background: '#000', color: '#fff', border: '1px solid #444', borderRadius: 4 }}
+          required
         />
         <input 
           type="password" 
@@ -65,8 +71,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode, onSuccess }) => {
           value={password} 
           onChange={e => setPassword(e.target.value)} 
           style={{ padding: 10, background: '#000', color: '#fff', border: '1px solid #444', borderRadius: 4 }}
+          required
         />
-        {error && <div style={{ color: '#e74c3c', fontSize: 12 }}>{error}</div>}
+        {error && <div style={{ color: '#e74c3c', fontSize: 12, textAlign: 'center' }}>{error}</div>}
         <button 
           type="submit" 
           style={{ 

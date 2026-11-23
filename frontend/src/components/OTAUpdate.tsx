@@ -5,6 +5,8 @@ export const OTAUpdate: React.FC<{ deviceId: number }> = ({ deviceId }) => {
   const [version, setVersion] = useState('')
   const [status, setStatus] = useState('')
 
+  const getToken = () => localStorage.getItem('trace_token') || ''
+
   const handleUpload = async () => {
     if (!file || !version) return
     setStatus('Uploading...')
@@ -14,13 +16,19 @@ export const OTAUpdate: React.FC<{ deviceId: number }> = ({ deviceId }) => {
         const base64 = (reader.result as string).split(',')[1]
         const res = await fetch(`/api/ota/upload`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${getToken()}`
+          },
           body: JSON.stringify({ deviceId, filename: file.name, file: base64 })
         })
         if (res.ok) {
           await fetch('/api/ota/deploy', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${getToken()}`
+            },
             body: JSON.stringify({ deviceId, version })
           })
           setStatus('Update deployed successfully!')

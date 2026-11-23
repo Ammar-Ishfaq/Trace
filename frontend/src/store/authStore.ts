@@ -8,8 +8,8 @@ interface UserState {
 }
 
 export const useAuthStore = create<UserState>((set) => ({
-  token: localStorage.getItem('trace_token'),
-  userId: localStorage.getItem('trace_userId') ? Number(localStorage.getItem('trace_userId')) : null,
+  token: null,
+  userId: null,
   setAuth: (token, userId) => {
     localStorage.setItem('trace_token', token)
     localStorage.setItem('trace_userId', userId.toString())

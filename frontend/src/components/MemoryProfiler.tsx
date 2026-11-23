@@ -11,16 +11,21 @@ interface MetricPoint {
 export const MemoryProfiler: React.FC<{ deviceId: number }> = ({ deviceId }) => {
   const [data, setData] = useState<MetricPoint[]>([])
 
+  const getToken = () => localStorage.getItem('trace_token') || ''
+
   const fetchMetrics = async () => {
     try {
-      const res = await fetch(`/api/metrics/${deviceId}`)
+      const res = await fetch(`/api/metrics/${deviceId}`, {
+        headers: { 'Authorization': `Bearer ${getToken()}` }
+      })
+      if (!res.ok) return
       const json = await res.json()
-      setData(json.metrics.map((m: any) => ({
+      setData((json.metrics || []).map((m: any) => ({
         ...m,
         timestamp: new Date(m.timestamp).toLocaleTimeString(),
       })))
     } catch (e) {
-      console.error('Metrics fetch failed', e)
+      // Silent fail - metrics are optional
     }
   }
 

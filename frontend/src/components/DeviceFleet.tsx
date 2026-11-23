@@ -16,24 +16,39 @@ export const DeviceFleet: React.FC<Props> = ({ onDeviceSelect }) => {
   const [name, setName] = useState('')
   const [port, setPort] = useState('')
 
+  const getToken = () => localStorage.getItem('trace_token') || ''
 
   const fetchDevices = async () => {
-    const res = await fetch('/api/devices')
-    const data = await res.json()
-    setDevices(data.devices)
+    try {
+      const res = await fetch('/api/devices', {
+        headers: { 'Authorization': `Bearer ${getToken()}` }
+      })
+      if (!res.ok) return
+      const data = await res.json()
+      setDevices(data.devices || [])
+    } catch (e) {
+      console.error('Failed to fetch devices:', e)
+    }
   }
 
   useEffect(() => { fetchDevices() }, [])
 
   const addDevice = async () => {
-    await fetch('/api/devices', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, port })
-    })
-    setName('')
-    setPort('')
-    fetchDevices()
+    try {
+      await fetch('/api/devices', {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${getToken()}`
+        },
+        body: JSON.stringify({ name, port })
+      })
+      setName('')
+      setPort('')
+      fetchDevices()
+    } catch (e) {
+      console.error('Failed to add device:', e)
+    }
   }
 
   return (
