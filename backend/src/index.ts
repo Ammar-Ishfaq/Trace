@@ -4,6 +4,8 @@ import { createServer } from 'http'
 import { WebSocketServer } from 'ws'
 import logRoutes from './routes/logs'
 import deviceRoutes from './routes/devices'
+import authRoutes from './routes/auth'
+import { authenticate } from './middleware/auth'
 import db from './db'
 
 const app = express()
@@ -12,8 +14,11 @@ const wss = new WebSocketServer({ server, path: '/ws' })
 
 app.use(cors())
 app.use(express.json({ limit: '50mb' }))
-app.use('/api/logs', logRoutes)
-app.use('/api/devices', deviceRoutes)
+
+app.use('/api/auth', authRoutes)
+app.use('/api/logs', authenticate, logRoutes)
+app.use('/api/devices', authenticate, deviceRoutes)
+
 
 
 app.get('/health', (_req, res) => {

@@ -11,12 +11,14 @@ const ELF_STORAGE = path.join(__dirname, '../../storage/elfs')
 
 // GET /api/devices — List all devices
 router.get('/', (req, res) => {
-  const rows = db.prepare('SELECT * FROM devices').all()
+  const userId = (req as any).userId
+  const rows = db.prepare('SELECT * FROM devices WHERE userId = ?').all(userId)
   res.json({ devices: rows })
 })
 
 // POST /api/devices — Register a new device
 router.post('/', (req, res) => {
+  const userId = (req as any).userId
   const { name, port } = req.body
   if (!name || !port) {
     res.status(400).json({ error: 'Missing name or port' })
@@ -24,8 +26,8 @@ router.post('/', (req, res) => {
   }
 
   try {
-    const stmt = db.prepare('INSERT INTO devices (name, port) VALUES (?, ?)')
-    const result = stmt.run(name, port)
+    const stmt = db.prepare('INSERT INTO devices (userId, name, port) VALUES (?, ?, ?)')
+    const result = stmt.run(userId, name, port)
     res.status(201).json({ id: result.lastInsertRowid })
   } catch (e: any) {
     res.status(409).json({ error: 'Device port already registered' })
