@@ -51,20 +51,33 @@ const App: React.FC = () => {
           <h1 style={{ margin: 0, fontSize: 28 }}>Trace</h1>
           <p style={{ margin: '4px 0 0', color: '#888', fontSize: 14 }}>Browser-native serial workbench</p>
         </div>
-        <button onClick={logout} style={{ background: '#333', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: 4, cursor: 'pointer' }}>Logout</button>
+        <button 
+          onClick={logout} 
+          style={{ background: '#333', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: 4, cursor: 'pointer', fontSize: 13 }}
+        >
+          Logout
+        </button>
       </header>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: 24 }}>
-        <main style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+      
+      {/* Responsive grid: sidebar collapses on narrow screens */}
+      <div style={{ 
+        display: 'grid', 
+        gridTemplateColumns: 'minmax(0, 1fr) 360px', 
+        gap: 24,
+        maxWidth: '100%',
+        overflow: 'hidden'
+      }}>
+        <main style={{ display: 'flex', flexDirection: 'column', gap: 24, minWidth: 0 }}>
           <SerialMonitor />
           {selectedDeviceId && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 24 }}>
               <MemoryProfiler deviceId={selectedDeviceId} />
               <OTAUpdate deviceId={selectedDeviceId} />
             </div>
           )}
           <ProtocolDecoder />
         </main>
-        <aside style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+        <aside style={{ display: 'flex', flexDirection: 'column', gap: 24, minWidth: 0 }}>
           <DeviceFleet onDeviceSelect={(id) => setSelectedDeviceId(id)} />
           <ProtocolPlayground />
         </aside>

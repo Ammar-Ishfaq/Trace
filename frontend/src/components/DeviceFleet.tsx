@@ -53,67 +53,111 @@ export const DeviceFleet: React.FC<Props> = ({ onDeviceSelect }) => {
 
   return (
     <div style={{ marginBottom: 24 }}>
-      <h2>Device Fleet</h2>
-      <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
+      <h2 style={{ marginBottom: 12 }}>Device Fleet</h2>
+      
+      {/* Add device form - stacked vertically for responsiveness */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
         <input
           placeholder="Device Name"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          style={{ background: '#1a1a1a', color: '#eee', border: '1px solid #555', padding: 8, borderRadius: 4 }}
+          style={{ 
+            width: '100%', 
+            boxSizing: 'border-box',
+            padding: 8, 
+            background: '#000', 
+            color: '#eee', 
+            border: '1px solid #444', 
+            borderRadius: 4,
+            fontSize: 13
+          }}
         />
-        <input
-          placeholder="Port (e.g. COM3)"
-          value={port}
-          onChange={(e) => setPort(e.target.value)}
-          style={{ background: '#1a1a1a', color: '#eee', border: '1px solid #555', padding: 8, borderRadius: 4 }}
-        />
-        <button 
-          onClick={addDevice}
-          style={{ background: '#2980b9', color: '#fff', border: 'none', padding: '8px 16px', borderRadius: 4, cursor: 'pointer' }}
-        >
-          Add Device
-        </button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <input
+            placeholder="Port (e.g. COM3)"
+            value={port}
+            onChange={(e) => setPort(e.target.value)}
+            style={{ 
+              flex: 1, 
+              minWidth: 0,
+              boxSizing: 'border-box',
+              padding: 8, 
+              background: '#000', 
+              color: '#eee', 
+              border: '1px solid #444', 
+              borderRadius: 4,
+              fontSize: 13
+            }}
+          />
+          <button 
+            onClick={addDevice}
+            style={{ 
+              background: '#2980b9', 
+              color: '#fff', 
+              border: 'none', 
+              padding: '8px 14px', 
+              borderRadius: 4, 
+              cursor: 'pointer',
+              fontSize: 13,
+              whiteSpace: 'nowrap',
+              flexShrink: 0
+            }}
+          >
+            Add
+          </button>
+        </div>
       </div>
 
-      <table style={{ width: '100%', borderCollapse: 'collapse', background: '#1a1a1a', borderRadius: 8, overflow: 'hidden' }}>
-        <thead>
-          <tr style={{ background: '#333', textAlign: 'left', color: '#888', fontSize: 13 }}>
-            <th style={{ padding: 12 }}>Name</th>
-            <th style={{ padding: 12 }}>Port</th>
-            <th style={{ padding: 12 }}>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {devices.map((d) => (
-            <tr 
-              key={d.id} 
-              style={{ 
-                borderBottom: '1px solid #333', 
-                cursor: 'pointer',
-                background: 'transparent'
-              }}
-              onClick={() => onDeviceSelect(d.id)}
-            >
-              <td style={{ padding: 12 }}>{d.name}</td>
-              <td style={{ padding: 12 }}>{d.port}</td>
-              <td style={{ padding: 12 }}>
-                <span style={{ 
-                  color: d.status === 'online' ? '#2ecc71' : '#e74c3c', 
-                  fontSize: 12, 
-                  fontWeight: 'bold' 
-                }}>
-                  {d.status.toUpperCase()}
-                </span>
-              </td>
+      {/* Device table */}
+      <div style={{ 
+        overflowX: 'auto',
+        borderRadius: 8,
+        border: '1px solid #333'
+      }}>
+        <table style={{ 
+          width: '100%', 
+          borderCollapse: 'collapse', 
+          background: '#1a1a1a'
+        }}>
+          <thead>
+            <tr style={{ background: '#2a2a2a', textAlign: 'left', color: '#888', fontSize: 12 }}>
+              <th style={{ padding: '10px 12px' }}>Name</th>
+              <th style={{ padding: '10px 12px' }}>Port</th>
+              <th style={{ padding: '10px 12px' }}>Status</th>
             </tr>
-          ))}
-          {devices.length === 0 && (
-            <tr>
-              <td colSpan={3} style={{ padding: 24, textAlign: 'center', color: '#666' }}>No devices registered.</td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {devices.map((d) => (
+              <tr 
+                key={d.id} 
+                style={{ 
+                  borderBottom: '1px solid #333', 
+                  cursor: 'pointer',
+                  background: 'transparent'
+                }}
+                onClick={() => onDeviceSelect(d.id)}
+              >
+                <td style={{ padding: '10px 12px', fontSize: 13 }}>{d.name}</td>
+                <td style={{ padding: '10px 12px', fontSize: 13, fontFamily: 'monospace' }}>{d.port}</td>
+                <td style={{ padding: '10px 12px' }}>
+                  <span style={{ 
+                    color: d.status === 'online' ? '#2ecc71' : '#e74c3c', 
+                    fontSize: 11, 
+                    fontWeight: 'bold' 
+                  }}>
+                    {d.status.toUpperCase()}
+                  </span>
+                </td>
+              </tr>
+            ))}
+            {devices.length === 0 && (
+              <tr>
+                <td colSpan={3} style={{ padding: 20, textAlign: 'center', color: '#666', fontSize: 13 }}>No devices registered.</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }

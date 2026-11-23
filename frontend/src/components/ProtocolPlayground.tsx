@@ -126,69 +126,191 @@ export const ProtocolPlayground: React.FC = () => {
     <div style={{ background: '#1a1a1a', padding: 16, borderRadius: 8, border: '1px solid #333' }}>
       <h3 style={{ margin: '0 0 12px 0', fontSize: 16 }}>Protocol Playground</h3>
 
-      <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+      {/* Name + Description - stacked */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
         <input
           placeholder="Sequence Name"
           value={seqName}
           onChange={(e) => setSeqName(e.target.value)}
-          style={{ flex: 1, padding: 8, background: '#000', color: '#eee', border: '1px solid #444', borderRadius: 4 }}
+          style={{ 
+            width: '100%', 
+            boxSizing: 'border-box',
+            padding: 8, 
+            background: '#000', 
+            color: '#eee', 
+            border: '1px solid #444', 
+            borderRadius: 4,
+            fontSize: 13
+          }}
         />
         <input
           placeholder="Description (optional)"
           value={seqDesc}
           onChange={(e) => setSeqDesc(e.target.value)}
-          style={{ flex: 1, padding: 8, background: '#000', color: '#eee', border: '1px solid #444', borderRadius: 4 }}
+          style={{ 
+            width: '100%', 
+            boxSizing: 'border-box',
+            padding: 8, 
+            background: '#000', 
+            color: '#eee', 
+            border: '1px solid #444', 
+            borderRadius: 4,
+            fontSize: 13
+          }}
         />
       </div>
 
+      {/* Command steps - each step is its own wrapped row */}
       {commands.map((cmd, idx) => (
-        <div key={cmd.id} style={{ display: 'flex', gap: 6, marginBottom: 8, alignItems: 'center' }}>
-          <span style={{ color: '#888', fontSize: 12, minWidth: 20 }}>{idx + 1}.</span>
+        <div 
+          key={cmd.id} 
+          style={{ 
+            display: 'flex', 
+            flexWrap: 'wrap', 
+            gap: 6, 
+            marginBottom: 8, 
+            alignItems: 'center',
+            background: '#0d0d0d',
+            padding: '8px 10px',
+            borderRadius: 6,
+            border: '1px solid #2a2a2a'
+          }}
+        >
+          <span style={{ color: '#888', fontSize: 12, minWidth: 18, flexShrink: 0 }}>{idx + 1}.</span>
           <select
             value={cmd.action}
             onChange={(e) => updateCommand(cmd.id, 'action', e.target.value)}
-            style={{ padding: '4px 8px', background: '#000', color: '#eee', border: '1px solid #555', borderRadius: 4, fontSize: 12 }}
+            style={{ 
+              padding: '4px 6px', 
+              background: '#000', 
+              color: '#eee', 
+              border: '1px solid #555', 
+              borderRadius: 4, 
+              fontSize: 12,
+              flexShrink: 0
+            }}
           >
             <option value="write">Write</option>
             <option value="read">Read</option>
           </select>
           <input
-            placeholder="Register"
+            placeholder="Reg"
             value={cmd.register}
             onChange={(e) => updateCommand(cmd.id, 'register', e.target.value)}
-            style={{ width: 70, padding: '4px 8px', background: '#000', color: '#eee', border: '1px solid #444', borderRadius: 4, fontFamily: 'monospace', fontSize: 12 }}
+            style={{ 
+              width: 60, 
+              minWidth: 0,
+              padding: '4px 6px', 
+              background: '#000', 
+              color: '#eee', 
+              border: '1px solid #444', 
+              borderRadius: 4, 
+              fontFamily: 'monospace', 
+              fontSize: 12,
+              flexShrink: 0
+            }}
           />
           <input
-            placeholder="Value"
+            placeholder="Val"
             value={cmd.value}
             onChange={(e) => updateCommand(cmd.id, 'value', e.target.value)}
-            style={{ width: 70, padding: '4px 8px', background: '#000', color: '#eee', border: '1px solid #444', borderRadius: 4, fontFamily: 'monospace', fontSize: 12 }}
+            style={{ 
+              width: 60, 
+              minWidth: 0,
+              padding: '4px 6px', 
+              background: '#000', 
+              color: '#eee', 
+              border: '1px solid #444', 
+              borderRadius: 4, 
+              fontFamily: 'monospace', 
+              fontSize: 12,
+              flexShrink: 0
+            }}
           />
-          <input
-            type="number"
-            placeholder="ms"
-            value={cmd.delay}
-            onChange={(e) => updateCommand(cmd.id, 'delay', Number(e.target.value))}
-            style={{ width: 50, padding: '4px 8px', background: '#000', color: '#eee', border: '1px solid #444', borderRadius: 4, fontSize: 12 }}
-          />
-          <button
-            onClick={() => removeCommand(cmd.id)}
-            style={{ background: '#c0392b', color: '#fff', border: 'none', padding: '4px 8px', borderRadius: 4, cursor: 'pointer', fontSize: 12 }}
-          >
-            X
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+            <input
+              type="number"
+              placeholder="ms"
+              value={cmd.delay}
+              onChange={(e) => updateCommand(cmd.id, 'delay', Number(e.target.value))}
+              style={{ 
+                width: 45, 
+                padding: '4px 6px', 
+                background: '#000', 
+                color: '#eee', 
+                border: '1px solid #444', 
+                borderRadius: 4, 
+                fontSize: 12
+              }}
+            />
+            <button
+              onClick={() => removeCommand(cmd.id)}
+              style={{ 
+                background: '#c0392b', 
+                color: '#fff', 
+                border: 'none', 
+                padding: '4px 7px', 
+                borderRadius: 4, 
+                cursor: 'pointer', 
+                fontSize: 12,
+                lineHeight: 1
+              }}
+            >
+              X
+            </button>
+          </div>
         </div>
       ))}
 
-      <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-        <button onClick={addCommand} style={{ background: '#333', color: '#ccc', border: 'none', padding: '6px 12px', borderRadius: 4, cursor: 'pointer' }}>
+      {/* Action buttons - wrap on narrow screens */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+        <button 
+          onClick={addCommand} 
+          style={{ 
+            background: '#333', 
+            color: '#ccc', 
+            border: 'none', 
+            padding: '6px 12px', 
+            borderRadius: 4, 
+            cursor: 'pointer',
+            fontSize: 13,
+            flex: 1,
+            minWidth: 90
+          }}
+        >
           + Add Step
         </button>
-        <button onClick={saveSequence} style={{ background: '#2980b9', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: 4, cursor: 'pointer' }}>
-          Save Sequence
+        <button 
+          onClick={saveSequence} 
+          style={{ 
+            background: '#2980b9', 
+            color: '#fff', 
+            border: 'none', 
+            padding: '6px 12px', 
+            borderRadius: 4, 
+            cursor: 'pointer',
+            fontSize: 13,
+            flex: 1,
+            minWidth: 90
+          }}
+        >
+          Save
         </button>
-        <button onClick={generateCCode} style={{ background: '#27ae60', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: 4, cursor: 'pointer' }}>
-          Generate C Code
+        <button 
+          onClick={generateCCode} 
+          style={{ 
+            background: '#27ae60', 
+            color: '#fff', 
+            border: 'none', 
+            padding: '6px 12px', 
+            borderRadius: 4, 
+            cursor: 'pointer',
+            fontSize: 13,
+            flex: 1,
+            minWidth: 90
+          }}
+        >
+          C Code
         </button>
       </div>
 
