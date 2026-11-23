@@ -1,5 +1,6 @@
 import React from 'react'
 import { SerialMonitor } from './components/SerialMonitor'
+import { DeviceFleet } from './components/DeviceFleet'
 
 const App: React.FC = () => {
   return (
@@ -12,13 +13,21 @@ const App: React.FC = () => {
         fontFamily: 'system-ui, -apple-system, sans-serif',
       }}
     >
-      <header style={{ marginBottom: 24 }}>
-        <h1 style={{ margin: 0, fontSize: 28 }}>EmbedOps</h1>
+      <header style={{ marginBottom: 32 }}>
+        <h1 style={{ margin: 0, fontSize: 28 }}>Trace</h1>
         <p style={{ margin: '4px 0 0', color: '#888', fontSize: 14 }}>
-          Cloud-native serial workbench for embedded development
+          Browser-native serial workbench for embedded development
         </p>
       </header>
-      <SerialMonitor />
+      
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 350px', gap: 24 }}>
+        <main>
+          <SerialMonitor />
+        </main>
+        <aside>
+          <DeviceFleet />
+        </aside>
+      </div>
     </div>
   )
 }

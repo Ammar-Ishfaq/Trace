@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-EmbedOps Agent — Local serial bridge
+Trace Agent — Local serial bridge
 
-Reads from a USB-UART port and forwards data to the EmbedOps backend
+Reads from a USB-UART port and forwards data to the Trace backend
 via WebSocket. Can also receive commands from the backend and write
 them to the serial port.
 
@@ -62,7 +62,7 @@ async def agent_loop(port: str, baud: int, backend_url: str):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="EmbedOps Serial Agent")
+    parser = argparse.ArgumentParser(description="Trace Serial Agent")
     parser.add_argument("--port", default="/dev/ttyUSB0", help="Serial port (e.g., COM3, /dev/ttyACM0)")
     parser.add_argument("--baud", type=int, default=115200, help="Baud rate")
     parser.add_argument("--backend", default="ws://localhost:3000/ws", help="Backend WebSocket URL")

@@ -1,13 +1,13 @@
-# EmbedOps — MVP
+# Trace - MVP
 
 A working proof-of-concept for a cloud-native serial workbench for embedded developers.
 
 ## What Works Right Now
 
-- **Frontend** — React + WebSerial API. Connect to a USB-UART device from Chrome/Edge, view live RX/TX logs with timestamps, filter, and clear.
-- **Backend** — Express + SQLite. REST API for log persistence (`POST/GET /api/logs`), health check, and a WebSocket relay for real-time streaming.
-- **Agent** — Python daemon (`pyserial` + `websockets`) that bridges a local serial port to the backend WebSocket when browser WebSerial is unavailable.
-- **Type-checking** — Both frontend and backend compile with zero TypeScript errors.
+- **Frontend** - React + WebSerial API. Connect to a USB-UART device from Chrome/Edge, view live RX/TX logs with timestamps, filter, and clear.
+- **Backend** - Express + SQLite. REST API for log persistence (`POST/GET /api/logs`), health check, and a WebSocket relay for real-time streaming.
+- **Agent** - Python daemon (`pyserial` + `websockets`) that bridges a local serial port to the backend WebSocket when browser WebSerial is unavailable.
+- **Type-checking** - Both frontend and backend compile with zero TypeScript errors.
 
 ## Project Structure
 
@@ -39,7 +39,7 @@ our_project_name_and_stuff/
 ├── infra/
 │   └── docker-compose.dev.yml      # Postgres, Redis, MinIO
 └── docs/
-    └── EmbedOps_Product_Overview.pdf
+    └── Trace_Product_Overview.pdf
 ```
 
 ## Prerequisites
@@ -47,7 +47,7 @@ our_project_name_and_stuff/
 - Node.js 20+ and npm
 - Python 3.11+ (for agent only)
 - Chrome or Edge (WebSerial is not in Firefox/Safari)
-- A USB-UART adapter or dev board (optional — UI works without hardware)
+- A USB-UART adapter or dev board (optional - UI works without hardware)
 
 ## Quick Start
 
@@ -87,7 +87,7 @@ python src/agent.py --port /dev/ttyUSB0 --baud 115200
 
 1. Open http://localhost:5173 in Chrome/Edge.
 2. Select baud rate (default 115200).
-3. Click **Connect Port** — Chrome will prompt you to select a USB serial device.
+3. Click **Connect Port** - Chrome will prompt you to select a USB serial device.
 4. RX data appears in green, TX data in blue.
 5. Type commands in the input box and press Enter or **Send**.
 

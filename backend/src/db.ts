@@ -1,8 +1,15 @@
 import Database from 'better-sqlite3'
 import path from 'path'
+import fs from 'fs'
 
-const dbPath = process.env.DB_PATH || path.join(__dirname, '../../data/embedops.db')
+const dbPath = process.env.DB_PATH || path.join(__dirname, '../../data/trace.db')
 const db = new Database(dbPath)
+
+// Ensure storage directory for ELF files
+const ELF_STORAGE = path.join(__dirname, '../../storage/elfs')
+if (!fs.existsSync(ELF_STORAGE)) {
+  fs.mkdirSync(ELF_STORAGE, { recursive: true })
+}
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS logs (
@@ -19,6 +26,7 @@ db.exec(`
     name TEXT NOT NULL,
     port TEXT NOT NULL UNIQUE,
     firmware_version TEXT,
+    elf_path TEXT,
     status TEXT DEFAULT 'offline',
     last_seen DATETIME,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP

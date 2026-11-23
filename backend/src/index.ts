@@ -3,6 +3,7 @@ import cors from 'cors'
 import { createServer } from 'http'
 import { WebSocketServer } from 'ws'
 import logRoutes from './routes/logs'
+import deviceRoutes from './routes/devices'
 import db from './db'
 
 const app = express()
@@ -10,8 +11,10 @@ const server = createServer(app)
 const wss = new WebSocketServer({ server, path: '/ws' })
 
 app.use(cors())
-app.use(express.json())
+app.use(express.json({ limit: '50mb' }))
 app.use('/api/logs', logRoutes)
+app.use('/api/devices', deviceRoutes)
+
 
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok', db: db.open })
@@ -40,5 +43,5 @@ wss.on('connection', (ws) => {
 
 const PORT = process.env.PORT || 3000
 server.listen(PORT, () => {
-  console.log(`EmbedOps backend listening on http://localhost:${PORT}`)
+  console.log(`Trace backend listening on http://localhost:${PORT}`)
 })
