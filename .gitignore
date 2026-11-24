@@ -24,6 +24,9 @@ Thumbs.db
 # Database
 *.sqlite
 *.sqlite3
+/data/
+/storage/
+*.db
 
 # Infrastructure
 infra/.terraform/

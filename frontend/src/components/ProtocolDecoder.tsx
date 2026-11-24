@@ -1,9 +1,5 @@
 import React, { useState } from 'react'
-
-interface DecodedFrame {
-  type: string
-  [key: string]: any
-}
+import { decodeModbus, decodeCAN, decodeBLE, type DecodedFrame } from '../lib/decoders'
 
 export const ProtocolDecoder: React.FC = () => {
   const [protocol, setProtocol] = useState('modbus')
@@ -11,24 +7,25 @@ export const ProtocolDecoder: React.FC = () => {
   const [frames, setFrames] = useState<DecodedFrame[]>([])
   const [error, setError] = useState('')
 
-  const decode = async () => {
+  const decode = () => {
     if (!hexInput.trim()) return
     setError('')
     try {
-      const token = localStorage.getItem('trace_token')
-      const res = await fetch('/api/protocols/decode', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ protocol, data: hexInput })
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Decode failed')
-      setFrames(data.frames || [])
+      let result: DecodedFrame[] = []
+      if (protocol === 'modbus') {
+        result = decodeModbus(hexInput)
+      } else if (protocol === 'can') {
+        result = decodeCAN(hexInput)
+      } else if (protocol === 'ble') {
+        result = decodeBLE(hexInput)
+      } else {
+        setError('Unsupported protocol. Use: modbus, can, ble')
+        setFrames([])
+        return
+      }
+      setFrames(result)
     } catch (e: any) {
-      setError(e.message)
+      setError(e.message || 'Decoding failed')
       setFrames([])
     }
   }
@@ -43,16 +40,15 @@ export const ProtocolDecoder: React.FC = () => {
     <div style={{ background: '#1a1a1a', padding: 16, borderRadius: 8, border: '1px solid #333' }}>
       <h3 style={{ margin: '0 0 12px 0', fontSize: 16 }}>Protocol Decoder</h3>
 
-      {/* Protocol selector + sample button */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
         <select
           value={protocol}
           onChange={(e) => setProtocol(e.target.value)}
-          style={{ 
-            padding: '6px 10px', 
-            background: '#000', 
-            color: '#eee', 
-            border: '1px solid #555', 
+          style={{
+            padding: '6px 10px',
+            background: '#000',
+            color: '#eee',
+            border: '1px solid #555',
             borderRadius: 4,
             fontSize: 13,
             flexShrink: 0
@@ -64,13 +60,13 @@ export const ProtocolDecoder: React.FC = () => {
         </select>
         <button
           onClick={() => setHexInput(sampleData[protocol])}
-          style={{ 
-            background: '#333', 
-            color: '#ccc', 
-            border: 'none', 
-            padding: '6px 10px', 
-            borderRadius: 4, 
-            cursor: 'pointer', 
+          style={{
+            background: '#333',
+            color: '#ccc',
+            border: 'none',
+            padding: '6px 10px',
+            borderRadius: 4,
+            cursor: 'pointer',
             fontSize: 12,
             flexShrink: 0
           }}
@@ -79,7 +75,6 @@ export const ProtocolDecoder: React.FC = () => {
         </button>
       </div>
 
-      {/* Hex input - full width */}
       <textarea
         value={hexInput}
         onChange={(e) => setHexInput(e.target.value)}
@@ -121,7 +116,6 @@ export const ProtocolDecoder: React.FC = () => {
         <div style={{ color: '#e74c3c', fontSize: 12, marginTop: 8 }}>{error}</div>
       )}
 
-      {/* Decoded frames */}
       {frames.length > 0 && (
         <div style={{ marginTop: 12 }}>
           <div style={{ color: '#888', fontSize: 12, marginBottom: 8 }}>

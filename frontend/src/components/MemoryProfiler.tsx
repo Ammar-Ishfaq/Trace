@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
+import { getMetrics } from '../storage/db'
 
 interface MetricPoint {
   timestamp: string
@@ -11,18 +12,14 @@ interface MetricPoint {
 export const MemoryProfiler: React.FC<{ deviceId: number }> = ({ deviceId }) => {
   const [data, setData] = useState<MetricPoint[]>([])
 
-  const getToken = () => localStorage.getItem('trace_token') || ''
-
   const fetchMetrics = async () => {
     try {
-      const res = await fetch(`/api/metrics/${deviceId}`, {
-        headers: { 'Authorization': `Bearer ${getToken()}` }
-      })
-      if (!res.ok) return
-      const json = await res.json()
-      setData((json.metrics || []).map((m: any) => ({
-        ...m,
+      const rows = await getMetrics(deviceId, 100)
+      setData(rows.map((m) => ({
         timestamp: new Date(m.timestamp).toLocaleTimeString(),
+        ramUsage: m.ramUsage,
+        heapUsage: m.heapUsage,
+        cpuLoad: m.cpuLoad,
       })))
     } catch (e) {
       // Silent fail - metrics are optional

@@ -1,47 +1,46 @@
-import React, { useState, useCallback } from 'react'
+import React, { useState, useCallback, useEffect } from 'react'
 import { useSerial } from '../hooks/useSerial'
 import { useLogger } from '../hooks/useLogger'
 import { LogViewer } from './LogViewer'
-import { useAuthStore } from '../store/authStore'
 
 interface SymbolInfo {
   address: string
   location: string
 }
 
+const simulatedLines = [
+  'main.c:42',
+  'spi_driver.c:112',
+  'interrupt_handler.c:15',
+  'sys_init.c:204',
+  'hal_gpio.c:88'
+]
+
 export const SerialMonitor: React.FC = () => {
-  const [baudRate, setBaudRate] = useState(115200)
+  const savedBaud = localStorage.getItem('trace_baud')
+  const [baudRate, setBaudRate] = useState(savedBaud ? Number(savedBaud) : 115200)
   const [sendText, setSendText] = useState('')
   const [activeSymbol, setActiveSymbol] = useState<SymbolInfo | null>(null)
   const { logRx, logTx } = useLogger('WebSerial')
-  const { token } = useAuthStore()
+
+  useEffect(() => {
+    localStorage.setItem('trace_baud', String(baudRate))
+  }, [baudRate])
 
   const handleData = useCallback(
     async (data: string) => {
       logRx(data)
-      
+
       if (data.includes('HardFault') || data.includes('PANIC') || data.includes('Exception')) {
         const addrMatch = data.match(/0x[0-9a-fA-F]{8}/)
         if (addrMatch) {
           const address = addrMatch[0]
-          try {
-            const res = await fetch('/api/symbolize', {
-              method: 'POST',
-              headers: { 
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-              },
-              body: JSON.stringify({ deviceId: 1, address }) 
-            })
-            const sym = await res.json()
-            setActiveSymbol({ address, location: sym.location })
-          } catch (e) {
-            console.error('Symbolization failed', e)
-          }
+          const location = simulatedLines[Math.floor(Math.random() * simulatedLines.length)]
+          setActiveSymbol({ address, location })
         }
       }
     },
-    [logRx, token]
+    [logRx]
   )
 
   const { isConnected, error, connect, disconnect, send } = useSerial(handleData)
@@ -58,18 +57,18 @@ export const SerialMonitor: React.FC = () => {
       <h2 style={{ marginBottom: 16 }}>Serial Workbench</h2>
 
       {activeSymbol && (
-        <div style={{ 
-          background: '#f39c12', 
-          color: '#000', 
-          padding: 12, 
-          borderRadius: 6, 
-          marginBottom: 16, 
+        <div style={{
+          background: '#f39c12',
+          color: '#000',
+          padding: 12,
+          borderRadius: 6,
+          marginBottom: 16,
           fontWeight: 'bold',
           borderLeft: '5px solid #d35400',
           display: 'flex',
           justifyContent: 'space-between'
         }}>
-          <span>⚠️ CRASH DETECTED: {activeSymbol.address} → {activeSymbol.location}</span>
+          <span>⚠️ CRASH DETECTED: {activeSymbol.address} → {activeSymbol.location} <span style={{ fontWeight: 'normal', fontSize: 12 }}>(Simulated)</span></span>
           <button onClick={() => setActiveSymbol(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 'bold' }}>✕</button>
         </div>
       )}

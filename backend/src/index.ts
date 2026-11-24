@@ -1,41 +1,28 @@
 import express from 'express'
-import cors from 'cors'
 import { createServer } from 'http'
 import { WebSocketServer } from 'ws'
-import logRoutes from './routes/logs'
-import deviceRoutes from './routes/devices'
-import authRoutes from './routes/auth'
-import metricsRoutes from './routes/metrics'
-import otaRoutes from './routes/ota'
-import aiRoutes from './routes/ai'
-import protocolRoutes from './routes/protocols'
-import { authenticate } from './middleware/auth'
-import db from './db'
 
 const app = express()
 const server = createServer(app)
-const wss = new WebSocketServer({ server, path: '/ws' })
+// Browsers always send an Origin header; reject pages from other sites so a random
+// website can't talk to your local relay (cross-site WebSocket hijacking).
+// Non-browser clients like the Python agent send no Origin and are allowed.
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173')
+  .split(',')
+  .map((o) => o.trim())
 
-app.use(cors())
-app.use(express.json({ limit: '50mb' }))
-
-app.use('/api/auth', authRoutes)
-app.use('/api/logs', authenticate, logRoutes)
-app.use('/api/devices', authenticate, deviceRoutes)
-app.use('/api/metrics', authenticate, metricsRoutes)
-app.use('/api/ota', authenticate, otaRoutes)
-app.use('/api/ai', authenticate, aiRoutes)
-app.use('/api/protocols', authenticate, protocolRoutes)
-
-
-
-
-
-app.get('/health', (_req, res) => {
-  res.json({ status: 'ok', db: db.open })
+const wss = new WebSocketServer({
+  server,
+  path: '/ws',
+  maxPayload: 1024 * 1024,
+  verifyClient: ({ origin }: { origin?: string }) => !origin || ALLOWED_ORIGINS.includes(origin),
 })
 
-// WebSocket for real-time serial streaming
+app.get('/health', (_req, res) => {
+  res.json({ status: 'ok' })
+})
+
+// WebSocket relay for Python agent
 wss.on('connection', (ws) => {
   console.log('WS client connected')
 
@@ -57,6 +44,7 @@ wss.on('connection', (ws) => {
 })
 
 const PORT = process.env.PORT || 3000
-server.listen(PORT, () => {
-  console.log(`Trace backend listening on http://localhost:${PORT}`)
+const HOST = process.env.HOST || '127.0.0.1'
+server.listen(Number(PORT), HOST, () => {
+  console.log(`Trace relay listening on http://${HOST}:${PORT}`)
 })
