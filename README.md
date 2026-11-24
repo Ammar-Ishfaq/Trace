@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="frontend/public/favicon.svg" width="72" alt="Trace logo" />
+</p>
+
 # Trace
 
 A browser-based serial workbench for embedded developers. Local-first: your data stays in your browser via IndexedDB. No accounts, no cloud lock-in.
@@ -9,7 +13,6 @@ A browser-based serial workbench for embedded developers. Local-first: your data
 - **Protocol Decoder** - Decode raw hex bytes for Modbus RTU, CAN Bus, and BLE GATT frames. Runs entirely client-side.
 - **Protocol Playground** - Build command sequences and auto-generate C code. Saved locally.
 - **Memory Profiler** - View historical RAM/heap/CPU metrics per device, stored locally. (Agent-to-UI streaming is not wired up yet.)
-- **AI Copilot** - Client-side simulated responses for register and datasheet questions (Demo).
 - **OTA Update** - Store firmware binaries locally; deploy simulation for UI testing (Simulated).
 - **ELF Symbolization** - Simulated address-to-source-line lookup for crash debugging (Simulated).
 
@@ -62,7 +65,6 @@ trace/
 │       │   ├── OTAUpdate.tsx
 │       │   ├── ProtocolDecoder.tsx
 │       │   ├── ProtocolPlayground.tsx
-│       │   └── AICopilot.tsx
 │       ├── storage/
 │       │   └── db.ts              # Dexie IndexedDB layer
 │       ├── lib/
@@ -79,7 +81,6 @@ trace/
 ├── agent/             # Python serial bridge
 │   ├── src/agent.py
 │   └── requirements.txt
-├── docs/
 └── LICENSE
 ```
 
@@ -94,4 +95,5 @@ Please keep the frontend local-first: avoid adding server-side state requirement
 
 ## License
 
-MIT License - see [LICENSE](LICENSE) for details.
+Trace is licensed under the [GNU General Public License v3.0](LICENSE) (GPL-3.0-only).
+You may use, modify and redistribute it, but distributed modified versions must also be released under GPL-3.0 with their source code.

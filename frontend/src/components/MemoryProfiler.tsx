@@ -33,25 +33,37 @@ export const MemoryProfiler: React.FC<{ deviceId: number }> = ({ deviceId }) => 
   }, [deviceId])
 
   return (
-    <div style={{ background: '#1a1a1a', padding: 16, borderRadius: 8, border: '1px solid #333', marginTop: 16 }}>
-      <h3 style={{ margin: '0 0 16px 0', fontSize: 16 }}>Resource Usage</h3>
+    <div className="card">
+      <div className="card-header">
+        <div className="card-title">
+          Resource Usage
+          <span className="badge badge-muted">Simulated</span>
+        </div>
+      </div>
       <div style={{ height: 200, width: '100%' }}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#444" />
-            <XAxis dataKey="timestamp" stroke="#888" fontSize={10} />
-            <YAxis stroke="#888" fontSize={10} />
-            <Tooltip contentStyle={{ background: '#222', border: '1px solid #444', color: '#eee' }} />
-            <Line type="monotone" dataKey="ramUsage" stroke="#2ecc71" dot={false} strokeWidth={2} />
-            <Line type="monotone" dataKey="heapUsage" stroke="#3498db" dot={false} strokeWidth={2} />
-            <Line type="monotone" dataKey="cpuLoad" stroke="#e74c3c" dot={false} strokeWidth={2} />
+            <CartesianGrid strokeDasharray="3 3" stroke="#30363d" />
+            <XAxis dataKey="timestamp" stroke="#8b949e" fontSize={10} />
+            <YAxis stroke="#8b949e" fontSize={10} />
+            <Tooltip
+              contentStyle={{
+                background: '#161b22',
+                border: '1px solid #30363d',
+                color: '#e6edf3',
+                fontSize: 12,
+              }}
+            />
+            <Line type="monotone" dataKey="ramUsage" stroke="#3fb950" dot={false} strokeWidth={2} />
+            <Line type="monotone" dataKey="heapUsage" stroke="#2f81f7" dot={false} strokeWidth={2} />
+            <Line type="monotone" dataKey="cpuLoad" stroke="#f85149" dot={false} strokeWidth={2} />
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <div style={{ display: 'flex', gap: 12, marginTop: 12, fontSize: 12 }}>
-        <span style={{ color: '#2ecc71' }}>● RAM</span>
-        <span style={{ color: '#3498db' }}>● Heap</span>
-        <span style={{ color: '#e74c3c' }}>● CPU</span>
+      <div className="flex mt-3" style={{ gap: 12, fontSize: 12 }}>
+        <span style={{ color: 'var(--success)' }}>● RAM</span>
+        <span style={{ color: 'var(--accent)' }}>● Heap</span>
+        <span style={{ color: 'var(--danger)' }}>● CPU</span>
       </div>
     </div>
   )

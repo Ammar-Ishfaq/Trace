@@ -37,122 +37,90 @@ export const ProtocolDecoder: React.FC = () => {
   }
 
   return (
-    <div style={{ background: '#1a1a1a', padding: 16, borderRadius: 8, border: '1px solid #333' }}>
-      <h3 style={{ margin: '0 0 12px 0', fontSize: 16 }}>Protocol Decoder</h3>
+    <div className="card">
+      <div className="card-header">
+        <div className="card-title">Protocol Decoder</div>
+      </div>
 
-      <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
+      <div className="flex flex-wrap mb-3" style={{ gap: 8 }}>
         <select
+          className="select"
           value={protocol}
           onChange={(e) => setProtocol(e.target.value)}
-          style={{
-            padding: '6px 10px',
-            background: '#000',
-            color: '#eee',
-            border: '1px solid #555',
-            borderRadius: 4,
-            fontSize: 13,
-            flexShrink: 0
-          }}
+          style={{ width: 'auto' }}
         >
           <option value="modbus">Modbus RTU</option>
           <option value="can">CAN Bus</option>
           <option value="ble">BLE GATT</option>
         </select>
-        <button
-          onClick={() => setHexInput(sampleData[protocol])}
-          style={{
-            background: '#333',
-            color: '#ccc',
-            border: 'none',
-            padding: '6px 10px',
-            borderRadius: 4,
-            cursor: 'pointer',
-            fontSize: 12,
-            flexShrink: 0
-          }}
-        >
+        <button onClick={() => setHexInput(sampleData[protocol])} className="btn btn-secondary btn-sm">
           Load Sample
         </button>
       </div>
 
       <textarea
+        className="textarea mono"
         value={hexInput}
         onChange={(e) => setHexInput(e.target.value)}
         placeholder="Paste raw hex bytes (e.g. 01 03 00 0A 00 02 2C 0B)..."
-        style={{
-          width: '100%',
-          boxSizing: 'border-box',
-          minHeight: 60,
-          padding: 10,
-          background: '#000',
-          color: '#2ecc71',
-          border: '1px solid #555',
-          borderRadius: 4,
-          fontFamily: 'monospace',
-          fontSize: 13,
-          resize: 'vertical'
-        }}
+        style={{ color: 'var(--success)' }}
       />
 
-      <button
-        onClick={decode}
-        disabled={!hexInput.trim()}
-        style={{
-          background: '#27ae60',
-          color: '#fff',
-          border: 'none',
-          padding: '8px 16px',
-          borderRadius: 4,
-          cursor: 'pointer',
-          fontWeight: 'bold',
-          marginTop: 8,
-          fontSize: 13
-        }}
-      >
-        Decode
-      </button>
+      <div className="mt-3">
+        <button
+          onClick={decode}
+          disabled={!hexInput.trim()}
+          className="btn btn-primary"
+        >
+          Decode
+        </button>
+      </div>
 
       {error && (
-        <div style={{ color: '#e74c3c', fontSize: 12, marginTop: 8 }}>{error}</div>
+        <div className="mt-3" style={{ color: 'var(--danger)', fontSize: 12 }}>{error}</div>
       )}
 
       {frames.length > 0 && (
-        <div style={{ marginTop: 12 }}>
-          <div style={{ color: '#888', fontSize: 12, marginBottom: 8 }}>
+        <div className="mt-3">
+          <div className="muted mb-2" style={{ fontSize: 12 }}>
             {frames.length} frame(s) decoded
           </div>
-          {frames.map((frame, idx) => (
-            <div
-              key={idx}
-              style={{
-                background: '#0d0d0d',
-                border: '1px solid #333',
-                borderRadius: 4,
-                padding: 10,
-                marginBottom: 8,
-                fontFamily: 'monospace',
-                fontSize: 12,
-                overflowX: 'auto'
-              }}
-            >
-              <div style={{ color: '#f39c12', fontWeight: 'bold', marginBottom: 4 }}>
-                Frame {idx + 1} - {frame.type}
-              </div>
-              {Object.entries(frame)
-                .filter(([k]) => k !== 'type' && k !== 'raw')
-                .map(([key, val]) => (
-                  <div key={key} style={{ color: '#aaa' }}>
-                    <span style={{ color: '#3498db' }}>{key}:</span>{' '}
-                    <span style={{ color: '#eee' }}>{String(val)}</span>
-                  </div>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Type</th>
+                  <th>Fields</th>
+                </tr>
+              </thead>
+              <tbody>
+                {frames.map((frame, idx) => (
+                  <tr key={idx}>
+                    <td className="mono" style={{ color: 'var(--warning)' }}>{idx + 1}</td>
+                    <td className="mono" style={{ fontWeight: 600 }}>{frame.type}</td>
+                    <td>
+                      <div className="mono" style={{ fontSize: 12 }}>
+                        {Object.entries(frame)
+                          .filter(([k]) => k !== 'type' && k !== 'raw')
+                          .map(([key, val]) => (
+                            <div key={key}>
+                              <span style={{ color: 'var(--accent)' }}>{key}:</span>{' '}
+                              <span>{String(val)}</span>
+                            </div>
+                          ))}
+                        {frame.raw && (
+                          <div className="muted" style={{ fontSize: 11, marginTop: 4 }}>
+                            raw: {frame.raw}
+                          </div>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
                 ))}
-              {frame.raw && (
-                <div style={{ color: '#666', marginTop: 4, fontSize: 11 }}>
-                  raw: {frame.raw}
-                </div>
-              )}
-            </div>
-          ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>
