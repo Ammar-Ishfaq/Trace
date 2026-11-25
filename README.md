@@ -8,6 +8,7 @@ A browser-based serial workbench for embedded developers. Local-first: your data
 
 ## Features
 
+- **Memory Map** - Static flash and RAM usage analysis from your device .elf file. Works for any board with no firmware change and no hardware connection. Shows per-region breakdowns, largest functions and variables, and build-time memory totals.
 - **Serial Monitor** - Connect to USB-UART devices via WebSerial (Chrome/Edge). Live RX/TX log viewer with timestamps and filtering.
 - **Device Fleet** - Register and manage devices locally.
 - **Protocol Decoder** - Decode raw hex bytes for Modbus RTU, CAN Bus, and BLE GATT frames. Runs entirely client-side.
@@ -74,6 +75,14 @@ Load the device .elf in the Debug Symbols card. Trace automatically resolves add
 - ESP32: `Backtrace: 0x400d1a2b:0x3ffb1234 ...`
 - Generic: `PC : 0x...`, `LR : 0x...`, and any `0xXXXXXXXX` token in panic lines.
 
+### Memory Map
+Load the device .elf in the Debug Symbols card to see a static memory breakdown. It reads section headers and symbols from the ELF and shows:
+- **Flash and RAM usage by region** - how much each region (e.g. DRAM, IRAM, Flash IROM/DROM) is used, with progress bars for known-size regions.
+- **Largest functions and variables** - top symbols sorted by size, with C++ demangling.
+- **Architecture detection** - ESP8266, ESP32, ARM Cortex-M, and RISC-V are supported. Region sizes are known for ESP8266 and ESP32 (approximate); for ARM Cortex-M you can enter flash / SRAM sizes once per device and they are saved in localStorage.
+
+No firmware change or hardware connection is required - the analysis is entirely from the .elf file.
+
 ### Firmware flashing
 
 **ESP32 family**
@@ -103,6 +112,7 @@ trace/
 │       │   ├── SerialMonitor.tsx
 │       │   ├── LogViewer.tsx
 │       │   ├── DeviceFleet.tsx
+│       │   ├── MemoryMap.tsx         # Static memory analysis UI
 │       │   ├── MemoryProfiler.tsx
 │       │   ├── FirmwareFlash.tsx
 │       │   ├── ProtocolDecoder.tsx
@@ -113,6 +123,7 @@ trace/
 │       │   ├── decoders.ts        # Modbus/CAN/BLE decoders
 │       │   ├── metrics.ts         # @trace metrics parser
 │       │   ├── elf.ts             # ELF32/64 symbol reader
+│       │   ├── memmap.ts          # ELF memory map analysis
 │       │   ├── stm32.ts           # STM32 ROM bootloader protocol
 │       │   └── xmodem.ts          # XMODEM-CRC/1K sender
 │       ├── hooks/

@@ -14,6 +14,7 @@ const MACHINE_NAMES: Record<number, string> = {
   62: 'x86-64',
   94: 'Xtensa',
   183: 'AArch64',
+  83: 'AVR',
   243: 'RISC-V',
 }
 
@@ -189,12 +190,21 @@ export function formatSymbol(symbols: Sym[], addr: number): string {
  *   _Z18trigger_test_crashv        -> trigger_test_crash()
  *   _ZN6Sensor4readEv              -> Sensor::read()
  *   _ZN7MyClassC2Ev / D2Ev         -> MyClass::MyClass() / MyClass::~MyClass()
+ *   _ZL10big_buffer                -> big_buffer          (variable: no parameter list)
  * Anything it does not understand (templates, operators, ...) is returned unchanged,
  * so the result is never wrong, only sometimes still mangled.
  */
 export function demangle(name: string): string {
   if (!name.startsWith('_Z')) return name
+  // Special names: vtables and typeinfo, e.g. _ZTV14HardwareSerial -> vtable for HardwareSerial
+  const special: Record<string, string> = { TV: 'vtable for ', TI: 'typeinfo for ', TS: 'typeinfo name for ' }
+  const prefix = special[name.slice(2, 4)]
+  if (prefix) {
+    const inner = demangle('_Z' + name.slice(4))
+    return inner.startsWith('_Z') ? name : prefix + inner
+  }
   let i = 2
+  if (name[i] === 'L') i++ // internal linkage (static), e.g. _ZL10big_buffer
   const readName = (): string | null => {
     let len = 0
     const start = i
@@ -220,10 +230,13 @@ export function demangle(name: string): string {
       parts.push(p)
     }
     if (name[i] !== 'E') return name
+    i++ // past 'E'
   } else {
     const p = readName()
     if (p === null) return name
     parts.push(p)
   }
-  return parts.join('::') + '()'
+  // Functions carry a parameter encoding after the name (at least 'v' for no params);
+  // variables end right after the name.
+  return parts.join('::') + (i < name.length ? '()' : '')
 }

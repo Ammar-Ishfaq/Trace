@@ -8,6 +8,8 @@ import { ProtocolPlayground } from './components/ProtocolPlayground'
 import { Logo } from './components/Logo'
 import { useAppStore } from './store/appStore'
 
+import { MemoryMap } from './components/MemoryMap'
+
 const REPO_URL = 'https://github.com/Ammar-Ishfaq/Trace'
 
 const App: React.FC = () => {
@@ -38,6 +40,7 @@ const App: React.FC = () => {
           </div>
           <aside className="flex flex-col min-w-0" style={{ gap: 16 }}>
             <DeviceFleet />
+            {selectedDeviceId && <MemoryMap />}
             <ProtocolPlayground />
           </aside>
         </div>

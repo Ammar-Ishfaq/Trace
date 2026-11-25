@@ -11,6 +11,7 @@ export const DeviceFleet: React.FC = () => {
 
   const selectedDeviceId = useAppStore((s) => s.selectedDeviceId)
   const setSelectedDeviceId = useAppStore((s) => s.setSelectedDeviceId)
+  const bumpElfVersion = useAppStore((s) => s.bumpElfVersion)
 
   const fetchDevices = async () => {
     try {
@@ -96,12 +97,14 @@ export const DeviceFleet: React.FC = () => {
       })
     }
     if (fileInputRef.current) fileInputRef.current.value = ''
+    bumpElfVersion()
   }
 
   const handleRemoveElf = async () => {
     if (!selectedDeviceId) return
     await deleteElfByDevice(selectedDeviceId)
     setElfInfo(null)
+    bumpElfVersion()
   }
 
   return (

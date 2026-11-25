@@ -168,6 +168,11 @@ describe('demangle', () => {
     expect(demangle('_ZN7MyClassC2Ev')).toBe('MyClass::MyClass()')
     expect(demangle('_ZN7MyClassD2Ev')).toBe('MyClass::~MyClass()')
     expect(demangle('spi_transfer')).toBe('spi_transfer')
+    expect(demangle('_ZL10big_buffer')).toBe('big_buffer') // static variable
+    expect(demangle('_ZN6Sensor5countE')).toBe('Sensor::count') // static member variable
+    expect(demangle('_ZL8wvfState')).toBe('wvfState')
+    expect(demangle('_ZTV14HardwareSerial')).toBe('vtable for HardwareSerial')
+    expect(demangle('_ZTVN3foo3BarE')).toBe('vtable for foo::Bar')
     expect(demangle('_ZStlsRSo')).toBe('_ZStlsRSo') // not understood -> unchanged
   })
 })
