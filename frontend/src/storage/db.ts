@@ -23,9 +23,10 @@ export interface LogEntry {
 export interface Metric {
   id?: number
   deviceId: number
-  ramUsage: number
-  heapUsage: number
-  cpuLoad: number
+  // undefined = the device did not report this value
+  ramUsage?: number
+  heapUsage?: number
+  cpuLoad?: number
   timestamp: Date
 }
 
@@ -109,11 +110,15 @@ export async function clearLogs(): Promise<void> {
 
 // Metrics CRUD
 export async function getMetrics(deviceId: number, limit = 100): Promise<Metric[]> {
-  return db.metrics.where('deviceId').equals(deviceId).reverse().limit(limit).sortBy('timestamp')
+  return db.metrics.where('deviceId').equals(deviceId).reverse().limit(limit).toArray()
 }
 
 export async function addMetric(metric: Omit<Metric, 'id'>): Promise<number> {
   return db.metrics.add(metric as Metric)
+}
+
+export async function deleteMetrics(deviceId: number): Promise<void> {
+  await db.metrics.where('deviceId').equals(deviceId).delete()
 }
 
 // Protocol Sequences CRUD
@@ -143,10 +148,23 @@ export async function getElfs(deviceId: number): Promise<ElfBlob[]> {
   return db.elfs.where('deviceId').equals(deviceId).toArray()
 }
 
+export async function getElfForDevice(deviceId: number): Promise<ElfBlob | undefined> {
+  return db.elfs.where('deviceId').equals(deviceId).first()
+}
+
 export async function addElf(elf: Omit<ElfBlob, 'id'>): Promise<number> {
-  return db.elfs.add({ createdAt: new Date(), ...elf } as ElfBlob)
+  return db.elfs.add(elf as ElfBlob)
 }
 
 export async function deleteElf(id: number): Promise<void> {
   await db.elfs.delete(id)
+}
+
+export async function deleteElfByDevice(deviceId: number): Promise<void> {
+  await db.elfs.where('deviceId').equals(deviceId).delete()
+}
+
+export async function replaceElfForDevice(elf: Omit<ElfBlob, 'id'>): Promise<number> {
+  await db.elfs.where('deviceId').equals(elf.deviceId).delete()
+  return db.elfs.add(elf as ElfBlob)
 }

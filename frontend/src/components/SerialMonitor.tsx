@@ -1,54 +1,125 @@
-import React, { useState, useCallback, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { useSerial } from '../hooks/useSerial'
-import { useLogger } from '../hooks/useLogger'
+import { useAppStore } from '../store/appStore'
+import { getElfForDevice } from '../storage/db'
+import { parseElf, lookup, type Sym } from '../lib/elf'
 import { LogViewer } from './LogViewer'
 
-interface SymbolInfo {
+interface CrashSymbol {
   address: string
-  location: string
+  symbol: string | null
 }
 
-const simulatedLines = [
-  'main.c:42',
-  'spi_driver.c:112',
-  'interrupt_handler.c:15',
-  'sys_init.c:204',
-  'hal_gpio.c:88'
+const CRASH_KEYWORDS = [
+  // ESP8266: "Exception (29):" has no addresses; they follow on the "epc1=0x..." line
+  'epc1=',
+  'HardFault',
+  'Guru Meditation',
+  'panic',
+  'PANIC',
+  'Backtrace:',
+  'abort()',
+  'Exception',
+  'MemManage',
+  'BusFault',
+  'UsageFault',
 ]
 
 export const SerialMonitor: React.FC = () => {
   const savedBaud = localStorage.getItem('trace_baud')
   const [baudRate, setBaudRate] = useState(savedBaud ? Number(savedBaud) : 115200)
   const [sendText, setSendText] = useState('')
-  const [activeSymbol, setActiveSymbol] = useState<SymbolInfo | null>(null)
-  const { logRx, logTx } = useLogger('WebSerial')
+  const [activeCrash, setActiveCrash] = useState<CrashSymbol[] | null>(null)
+  const [elfSymbols, setElfSymbols] = useState<Sym[] | null>(null)
+  const [hasElf, setHasElf] = useState(false)
+
+  const selectedDeviceId = useAppStore((s) => s.selectedDeviceId)
+  const { isConnected, error, busy, connect, disconnect, send, subscribeLines } = useSerial()
 
   useEffect(() => {
     localStorage.setItem('trace_baud', String(baudRate))
   }, [baudRate])
 
-  const handleData = useCallback(
-    async (data: string) => {
-      logRx(data)
+  // Load ELF symbols when selected device changes
+  useEffect(() => {
+    let cancelled = false
+    setElfSymbols(null)
+    setHasElf(false)
+    if (!selectedDeviceId) return
+    getElfForDevice(selectedDeviceId).then(async (elf) => {
+      if (cancelled || !elf) return
+      setHasElf(true)
+      try {
+        const buf = elf.data.buffer.slice(elf.data.byteOffset, elf.data.byteOffset + elf.data.byteLength) as ArrayBuffer
+        const parsed = parseElf(buf)
+        if (!cancelled) setElfSymbols(parsed.symbols)
+      } catch {
+        if (!cancelled) setElfSymbols(null)
+      }
+    })
+    return () => { cancelled = true }
+  }, [selectedDeviceId])
 
-      if (data.includes('HardFault') || data.includes('PANIC') || data.includes('Exception')) {
-        const addrMatch = data.match(/0x[0-9a-fA-F]{8}/)
-        if (addrMatch) {
-          const address = addrMatch[0]
-          const location = simulatedLines[Math.floor(Math.random() * simulatedLines.length)]
-          setActiveSymbol({ address, location })
+  const handleLine = useCallback(
+    (line: string) => {
+      const isCrash = CRASH_KEYWORDS.some((k) => line.includes(k))
+      if (!isCrash) return
+
+      const symbols: CrashSymbol[] = []
+
+      // ESP32 backtrace: 0x400d1a2b:0x3ffb1234 ...
+      if (line.includes('Backtrace:')) {
+        const matches = line.matchAll(/0x([0-9a-fA-F]{8,8}):0x[0-9a-fA-F]{8}/g)
+        for (const m of matches) {
+          const addr = parseInt(m[1], 16)
+          const sym = elfSymbols ? lookup(elfSymbols, addr) : null
+          symbols.push({
+            address: `0x${m[1]}`,
+            symbol: sym ? `${sym.name}+0x${sym.offset.toString(16)}` : null,
+          })
         }
       }
+
+      // Generic register dumps
+      const regMatches = line.matchAll(/(?:PC|LR)\s*[:=]\s*0x([0-9a-fA-F]{6,8})/g)
+      for (const m of regMatches) {
+        const addr = parseInt(m[1], 16)
+        const sym = elfSymbols ? lookup(elfSymbols, addr) : null
+        symbols.push({
+          address: `0x${m[1]}`,
+          symbol: sym ? `${sym.name}+0x${sym.offset.toString(16)}` : null,
+        })
+      }
+
+      // Generic hex tokens
+      const hexMatches = line.matchAll(/\b0x([0-9a-fA-F]{6,8})\b/g)
+      for (const m of hexMatches) {
+        // Skip if already captured by backtrace
+        const addrStr = `0x${m[1]}`
+        if (symbols.some((s) => s.address === addrStr)) continue
+        const addr = parseInt(m[1], 16)
+        const sym = elfSymbols ? lookup(elfSymbols, addr) : null
+        symbols.push({
+          address: addrStr,
+          symbol: sym ? `${sym.name}+0x${sym.offset.toString(16)}` : null,
+        })
+      }
+
+      if (symbols.length > 0) {
+        setActiveCrash(symbols)
+      }
     },
-    [logRx]
+    [elfSymbols]
   )
 
-  const { isConnected, error, connect, disconnect, send } = useSerial(handleData)
+  useEffect(() => {
+    const unsub = subscribeLines(handleLine)
+    return unsub
+  }, [subscribeLines, handleLine])
 
   const handleSend = async () => {
     if (!sendText) return
     await send(sendText + '\n')
-    logTx(sendText + '\n')
     setSendText('')
   }
 
@@ -68,13 +139,16 @@ export const SerialMonitor: React.FC = () => {
               Disconnected
             </span>
           )}
+          {busy && (
+            <span className="badge badge-danger">{busy}</span>
+          )}
         </div>
         <div className="card-actions">
           <select
             className="select"
             value={baudRate}
             onChange={(e) => setBaudRate(Number(e.target.value))}
-            disabled={isConnected}
+            disabled={isConnected || !!busy}
             style={{ width: 'auto' }}
           >
             {[9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600].map((b) => (
@@ -85,29 +159,38 @@ export const SerialMonitor: React.FC = () => {
           </select>
 
           {!isConnected ? (
-            <button className="btn btn-primary" onClick={() => connect({ baudRate })}>
+            <button className="btn btn-primary" disabled={!!busy} onClick={() => connect(baudRate)}>
               Connect Port
             </button>
           ) : (
-            <button className="btn btn-danger" onClick={disconnect}>
+            <button className="btn btn-danger" disabled={!!busy} onClick={disconnect}>
               Disconnect
             </button>
           )}
         </div>
       </div>
 
-      {activeSymbol && (
+      {activeCrash && (
         <div className="alert alert-warning mb-3">
-          <span>
-            CRASH DETECTED: {activeSymbol.address} → {activeSymbol.location}{' '}
-            <span className="muted" style={{ fontWeight: 400 }}>(Simulated)</span>
-          </span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <span>CRASH DETECTED</span>
+            {activeCrash.map((s, i) => (
+              <span key={i} className="mono" style={{ fontSize: 12 }}>
+                {s.address} → {s.symbol ?? '???'}
+              </span>
+            ))}
+            {!hasElf && (
+              <span className="muted" style={{ fontSize: 11 }}>
+                Load the device .elf in Debug Symbols to resolve function names.
+              </span>
+            )}
+          </div>
           <button
-            onClick={() => setActiveSymbol(null)}
+            onClick={() => setActiveCrash(null)}
             className="btn btn-sm"
-            style={{ color: 'var(--warning)' }}
+            style={{ color: 'var(--warning)', whiteSpace: 'nowrap' }}
           >
-            ✕
+            ✕ Dismiss
           </button>
         </div>
       )}
@@ -128,11 +211,11 @@ export const SerialMonitor: React.FC = () => {
           onChange={(e) => setSendText(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && handleSend()}
           placeholder="Type command and press Enter..."
-          disabled={!isConnected}
+          disabled={!isConnected || !!busy}
         />
         <button
           onClick={handleSend}
-          disabled={!isConnected || !sendText}
+          disabled={!isConnected || !sendText || !!busy}
           className="btn btn-primary"
         >
           Send

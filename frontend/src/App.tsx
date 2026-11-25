@@ -1,16 +1,17 @@
-import React, { useState } from 'react'
+import React from 'react'
 import { SerialMonitor } from './components/SerialMonitor'
 import { DeviceFleet } from './components/DeviceFleet'
 import { MemoryProfiler } from './components/MemoryProfiler'
-import { OTAUpdate } from './components/OTAUpdate'
+import { FirmwareFlash } from './components/FirmwareFlash'
 import { ProtocolDecoder } from './components/ProtocolDecoder'
 import { ProtocolPlayground } from './components/ProtocolPlayground'
 import { Logo } from './components/Logo'
+import { useAppStore } from './store/appStore'
 
 const REPO_URL = 'https://github.com/Ammar-Ishfaq/Trace'
 
 const App: React.FC = () => {
-  const [selectedDeviceId, setSelectedDeviceId] = useState<number | null>(null)
+  const selectedDeviceId = useAppStore((s) => s.selectedDeviceId)
 
   return (
     <div className="app-shell">
@@ -29,14 +30,14 @@ const App: React.FC = () => {
             <SerialMonitor />
             {selectedDeviceId && (
               <div className="flex" style={{ gap: 16 }}>
-                <MemoryProfiler deviceId={selectedDeviceId} />
-                <OTAUpdate deviceId={selectedDeviceId} />
+                <MemoryProfiler />
+                <FirmwareFlash />
               </div>
             )}
             <ProtocolDecoder />
           </div>
           <aside className="flex flex-col min-w-0" style={{ gap: 16 }}>
-            <DeviceFleet onDeviceSelect={(id) => setSelectedDeviceId(id)} selectedDeviceId={selectedDeviceId} />
+            <DeviceFleet />
             <ProtocolPlayground />
           </aside>
         </div>
@@ -48,7 +49,7 @@ const App: React.FC = () => {
           <a href="https://github.com/Ammar-Ishfaq" target="_blank" rel="noreferrer">Ammar Ishfaq</a>
         </span>
         <span className="dot">·</span>
-        <span>Powered by WebSerial, IndexedDB &amp; React</span>
+        <span>Powered by WebSerial, IndexedDB & React</span>
         <span className="dot">·</span>
         <span>
           Open source under{' '}

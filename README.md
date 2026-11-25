@@ -12,9 +12,9 @@ A browser-based serial workbench for embedded developers. Local-first: your data
 - **Device Fleet** - Register and manage devices locally.
 - **Protocol Decoder** - Decode raw hex bytes for Modbus RTU, CAN Bus, and BLE GATT frames. Runs entirely client-side.
 - **Protocol Playground** - Build command sequences and auto-generate C code. Saved locally.
-- **Memory Profiler** - View historical RAM/heap/CPU metrics per device, stored locally. (Agent-to-UI streaming is not wired up yet.)
-- **OTA Update** - Store firmware binaries locally; deploy simulation for UI testing (Simulated).
-- **ELF Symbolization** - Simulated address-to-source-line lookup for crash debugging (Simulated).
+- **Memory Profiler** - View live and historical RAM/heap/CPU metrics per device from `@trace` lines on the serial stream. Stored in IndexedDB.
+- **Firmware Flash** - Flash ESP32 family and ESP8266/NodeMCU (esptool-js), STM32 (AN3155 UART bootloader), or generic XMODEM devices directly over WebSerial.
+- **Crash Symbolization** - Load your device .elf to resolve backtrace addresses to function names automatically from serial output.
 
 ## Browser Support
 
@@ -51,6 +51,48 @@ pip install -r requirements.txt
 python src/agent.py --port /dev/ttyUSB0 --baud 115200
 ```
 
+## Device integration
+
+### Metrics
+Send lines like `@trace ram=48.2 heap=31.0 cpu=12.5` over serial. Trace parses them automatically and updates the live chart.
+
+C snippets:
+```c
+// ESP-IDF / FreeRTOS
+printf("@trace heap_free=%u heap_total=%u cpu=%.1f\n",
+  (unsigned)esp_get_free_heap_size(),
+  (unsigned)heap_caps_get_total_size(MALLOC_CAP_DEFAULT),
+  cpu_percent);
+
+// Generic bare-metal
+printf("@trace ram=%.1f heap=%.1f cpu=%.1f\n",
+  ram_pct, heap_pct, cpu_pct);
+```
+
+### Crash symbolization
+Load the device .elf in the Debug Symbols card. Trace automatically resolves addresses in backtraces and register dumps for:
+- ESP32: `Backtrace: 0x400d1a2b:0x3ffb1234 ...`
+- Generic: `PC : 0x...`, `LR : 0x...`, and any `0xXXXXXXXX` token in panic lines.
+
+### Firmware flashing
+
+**ESP32 family**
+- Uses esptool-js under the hood.
+- Default offsets: app `0x10000`, bootloader `0x1000` (ESP32/ESP32-S2) or `0x0` (S3/C2/C3/C6/H2), partitions `0x8000`.
+- ESP8266 / NodeMCU: flash the single firmware `.bin` at `0x0` (use the "ESP8266 (0x0)" preset). Trace refuses to write an ESP8266 image anywhere else.
+- Select baud 460800 (default) or 921600.
+
+**STM32**
+- Uses the built-in ROM UART bootloader (AN3155).
+- Requires even parity (`8E1`).
+- Hold BOOT0 high and press RESET before flashing, or enable Auto-enter bootloader if your board wires DTR/RTS to BOOT0/RESET.
+- Input must be a `.bin` file; convert `.hex`/`.elf` to `.bin` first.
+- Default start address: `0x08000000`.
+
+**Generic XMODEM**
+- Supports XMODEM-CRC (128-byte blocks) and XMODEM-1K (1024-byte blocks).
+- Send an optional bootloader command (e.g. `update`) before waiting for the receiver's `C`.
+
 ## Project Structure
 
 ```
@@ -62,18 +104,24 @@ trace/
 │       │   ├── LogViewer.tsx
 │       │   ├── DeviceFleet.tsx
 │       │   ├── MemoryProfiler.tsx
-│       │   ├── OTAUpdate.tsx
+│       │   ├── FirmwareFlash.tsx
 │       │   ├── ProtocolDecoder.tsx
 │       │   ├── ProtocolPlayground.tsx
 │       ├── storage/
 │       │   └── db.ts              # Dexie IndexedDB layer
 │       ├── lib/
-│       │   └── decoders.ts        # Modbus/CAN/BLE decoders
+│       │   ├── decoders.ts        # Modbus/CAN/BLE decoders
+│       │   ├── metrics.ts         # @trace metrics parser
+│       │   ├── elf.ts             # ELF32/64 symbol reader
+│       │   ├── stm32.ts           # STM32 ROM bootloader protocol
+│       │   └── xmodem.ts          # XMODEM-CRC/1K sender
 │       ├── hooks/
 │       │   ├── useSerial.ts
 │       │   └── useLogger.ts
 │       ├── store/
-│       │   └── logStore.ts
+│       │   ├── logStore.ts
+│       │   ├── serialStore.ts     # Shared WebSerial state (Zustand)
+│       │   └── appStore.ts        # Selected device state
 │       └── App.tsx
 ├── backend/           # Optional Express WebSocket relay (port 3000)
 │   └── src/
