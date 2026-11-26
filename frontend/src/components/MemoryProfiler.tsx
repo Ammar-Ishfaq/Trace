@@ -10,16 +10,63 @@ interface MetricPoint {
   ramUsage?: number
   heapUsage?: number
   cpuLoad?: number
+  extra?: Record<string, number>
 }
+
+function formatBytes(val: number): string {
+  if (val >= 1024 * 1024) return (val / (1024 * 1024)).toFixed(1) + ' MB'
+  if (val >= 1024) return (val / 1024).toFixed(1) + ' KB'
+  return val + ' B'
+}
+
+function formatUptime(totalSeconds: number): string {
+  const h = Math.floor(totalSeconds / 3600)
+  const m = Math.floor((totalSeconds % 3600) / 60)
+  return `${h}h ${m.toString().padStart(2, '0')}m`
+}
+
+function formatExtras(extra: Record<string, number>): string {
+  const parts: string[] = []
+  if (extra.heap_min_free != null) {
+    parts.push(`Min free heap ${formatBytes(extra.heap_min_free)}`)
+  }
+  if (extra.heap_max_block != null) {
+    parts.push(`Largest block ${formatBytes(extra.heap_max_block)}`)
+  }
+  if (extra.heap_frag != null) {
+    parts.push(`Fragmentation ${extra.heap_frag.toFixed(0)}%`)
+  }
+  if (extra.stack_free != null) {
+    parts.push(`Free stack ${formatBytes(extra.stack_free)}`)
+  }
+  if (extra.loop_hz != null) {
+    const ms = extra.loop_max_us != null ? (extra.loop_max_us / 1000).toFixed(1) : null
+    parts.push(`Loop ${extra.loop_hz.toLocaleString()} Hz${ms ? ` (max ${ms} ms)` : ''}`)
+  }
+  if (extra.uptime_s != null) {
+    parts.push(`Uptime ${formatUptime(extra.uptime_s)}`)
+  }
+  return parts.join(' · ')
+}
+
+// Zero-code setup: the library starts itself; the sketch is not modified
+const platformioSnippet = `; platformio.ini - no source changes needed
+lib_deps = https://github.com/Ammar-Ishfaq/TraceMonitor.git#v0.1.0
+build_flags = -D TRACE_MONITOR_AUTO=1`
 
 export const MemoryProfiler: React.FC = () => {
   const [data, setData] = useState<MetricPoint[]>([])
   const [live, setLive] = useState(false)
   const [showSnippet, setShowSnippet] = useState(false)
+  const [showGuidance, setShowGuidance] = useState(false)
+  const [guidanceTab, setGuidanceTab] = useState<'platformio' | 'arduino'>('platformio')
+  const [showCustomSnippet, setShowCustomSnippet] = useState(false)
   const selectedDeviceId = useAppStore((s) => s.selectedDeviceId)
   const liveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const guidanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const subscribeLines = useSerialStore((s) => s.subscribeLines)
+  const isConnected = useSerialStore((s) => s.isConnected)
 
   const loadHistory = useCallback(async () => {
     if (!selectedDeviceId) {
@@ -52,7 +99,6 @@ export const MemoryProfiler: React.FC = () => {
 
       const metric = {
         deviceId: selectedDeviceId,
-        // keep unreported values undefined so the chart never shows a fake 0%
         ramUsage: parsed.ram,
         heapUsage: parsed.heap,
         cpuLoad: parsed.cpu,
@@ -72,6 +118,7 @@ export const MemoryProfiler: React.FC = () => {
             ramUsage: parsed.ram,
             heapUsage: parsed.heap,
             cpuLoad: parsed.cpu,
+            extra: parsed.extra,
           },
         ]
         if (next.length > 300) next.shift()
@@ -88,6 +135,24 @@ export const MemoryProfiler: React.FC = () => {
     }
   }, [subscribeLines, selectedDeviceId])
 
+  useEffect(() => {
+    if (isConnected && data.length === 0) {
+      guidanceTimerRef.current = setTimeout(() => setShowGuidance(true), 10000)
+    } else {
+      setShowGuidance(false)
+      if (guidanceTimerRef.current) {
+        clearTimeout(guidanceTimerRef.current)
+        guidanceTimerRef.current = null
+      }
+    }
+    return () => {
+      if (guidanceTimerRef.current) {
+        clearTimeout(guidanceTimerRef.current)
+        guidanceTimerRef.current = null
+      }
+    }
+  }, [isConnected, data.length])
+
   const latest = data[data.length - 1]
 
   const handleClear = async () => {
@@ -99,6 +164,17 @@ export const MemoryProfiler: React.FC = () => {
   const hasRam = data.some((d) => d.ramUsage != null)
   const hasHeap = data.some((d) => d.heapUsage != null)
   const hasCpu = data.some((d) => d.cpuLoad != null)
+
+  const copyToClipboard = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+    } catch {
+      // silent
+    }
+  }
+
+  const arduinoSnippet = `#include <TraceMonitor.h>\n\nvoid setup() {\n  Serial.begin(115200);\n  TraceMonitor.begin();\n}`
+  const customSnippet = `// ESP-IDF / FreeRTOS example\nprintf("@trace heap_free=%u heap_total=%u cpu=%.1f\\n",\n  (unsigned)esp_get_free_heap_size(),\n  (unsigned)heap_caps_get_total_size(MALLOC_CAP_DEFAULT),\n  cpu_percent);\n\n// Generic bare-metal example\nprintf("@trace ram=%.1f heap=%.1f cpu=%.1f\\n",\n  ram_pct, heap_pct, cpu_pct);`
 
   return (
     <div className="card" style={{ flex: 1 }}>
@@ -120,18 +196,30 @@ export const MemoryProfiler: React.FC = () => {
 
       {latest && (
         <div className="flex mb-3" style={{ gap: 16, fontSize: 12 }}>
-          <div>
-            <span className="muted">RAM %</span>
-            <div style={{ color: 'var(--success)', fontWeight: 600 }}>{latest.ramUsage?.toFixed(1) ?? '-'}</div>
-          </div>
-          <div>
-            <span className="muted">Heap %</span>
-            <div style={{ color: 'var(--accent)', fontWeight: 600 }}>{latest.heapUsage?.toFixed(1) ?? '-'}</div>
-          </div>
-          <div>
-            <span className="muted">CPU %</span>
-            <div style={{ color: 'var(--danger)', fontWeight: 600 }}>{latest.cpuLoad?.toFixed(1) ?? '-'}</div>
-          </div>
+          {hasRam && (
+            <div>
+              <span className="muted">RAM %</span>
+              <div style={{ color: 'var(--success)', fontWeight: 600 }}>{latest.ramUsage?.toFixed(1) ?? '-'}</div>
+            </div>
+          )}
+          {hasHeap && (
+            <div>
+              <span className="muted">Heap %</span>
+              <div style={{ color: 'var(--accent)', fontWeight: 600 }}>{latest.heapUsage?.toFixed(1) ?? '-'}</div>
+            </div>
+          )}
+          {hasCpu && (
+            <div>
+              <span className="muted">CPU %</span>
+              <div style={{ color: 'var(--danger)', fontWeight: 600 }}>{latest.cpuLoad?.toFixed(1) ?? '-'}</div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {latest?.extra && Object.keys(latest.extra).length > 0 && (
+        <div className="mb-3" style={{ fontSize: 12, color: 'var(--muted)' }}>
+          {formatExtras(latest.extra)}
         </div>
       )}
 
@@ -158,28 +246,95 @@ export const MemoryProfiler: React.FC = () => {
         </div>
       ) : (
         <div className="empty-state">
-          <p>No metrics yet for this device.</p>
-          <p className="muted" style={{ fontSize: 12 }}>
-            Send lines like{' '}
-            <code className="mono">@trace ram=48.2 heap=31.0 cpu=12.5</code> from your firmware.
-          </p>
-          <button className="btn btn-sm btn-secondary mt-2" onClick={() => setShowSnippet((s) => !s)}>
-            {showSnippet ? 'Hide' : 'Show'} firmware snippet
-          </button>
-          {showSnippet && (
-            <div className="code-block mt-2" style={{ textAlign: 'left' }}>
-              <pre>
-                {`// ESP-IDF / FreeRTOS example
-printf("@trace heap_free=%u heap_total=%u cpu=%.1f\\n",
-  (unsigned)esp_get_free_heap_size(),
-  (unsigned)heap_caps_get_total_size(MALLOC_CAP_DEFAULT),
-  cpu_percent);
+          {showGuidance ? (
+            <>
+              <p>Add TraceMonitor to your firmware</p>
+              <div className="flex mb-2" style={{ gap: 8 }}>
+                <button
+                  className={`btn btn-sm ${guidanceTab === 'platformio' ? 'btn-primary' : 'btn-secondary'}`}
+                  onClick={() => setGuidanceTab('platformio')}
+                >
+                  PlatformIO
+                </button>
+                <button
+                  className={`btn btn-sm ${guidanceTab === 'arduino' ? 'btn-primary' : 'btn-secondary'}`}
+                  onClick={() => setGuidanceTab('arduino')}
+                >
+                  Arduino IDE
+                </button>
+              </div>
 
-// Generic bare-metal example
-printf("@trace ram=%.1f heap=%.1f cpu=%.1f\\n",
-  ram_pct, heap_pct, cpu_pct);`}
-              </pre>
-            </div>
+              {guidanceTab === 'platformio' && (
+                <div className="code-block mt-2" style={{ textAlign: 'left', position: 'relative' }}>
+                  <pre>{platformioSnippet}</pre>
+                  <button
+                    className="btn btn-sm btn-secondary"
+                    style={{ position: 'absolute', top: 4, right: 4 }}
+                    onClick={() => copyToClipboard(platformioSnippet)}
+                  >
+                    Copy
+                  </button>
+                </div>
+              )}
+
+              {guidanceTab === 'arduino' && (
+                <>
+                <p className="muted mt-2" style={{ fontSize: 12, textAlign: 'left' }}>
+                  Download the ZIP from{' '}
+                  <a href="https://github.com/Ammar-Ishfaq/TraceMonitor/releases" target="_blank" rel="noreferrer">
+                    TraceMonitor releases
+                  </a>
+                  , add it via Sketch → Include Library → Add .ZIP Library, then add:
+                </p>
+                <div className="code-block mt-2" style={{ textAlign: 'left', position: 'relative' }}>
+                  <pre>{arduinoSnippet}</pre>
+                  <button
+                    className="btn btn-sm btn-secondary"
+                    style={{ position: 'absolute', top: 4, right: 4 }}
+                    onClick={() => copyToClipboard(arduinoSnippet)}
+                  >
+                    Copy
+                  </button>
+                </div>
+                </>
+              )}
+
+              <p className="muted" style={{ fontSize: 12, marginTop: 8 }}>
+                Not your firmware? Live RAM needs code on the device. Use Memory Map with the .elf for static usage.
+              </p>
+
+              <button className="btn btn-sm btn-secondary mt-2" onClick={() => setShowCustomSnippet((s) => !s)}>
+                {showCustomSnippet ? 'Hide' : 'Show'} Send your own values
+              </button>
+              {showCustomSnippet && (
+                <div className="code-block mt-2" style={{ textAlign: 'left', position: 'relative' }}>
+                  <pre>{customSnippet}</pre>
+                  <button
+                    className="btn btn-sm btn-secondary"
+                    style={{ position: 'absolute', top: 4, right: 4 }}
+                    onClick={() => copyToClipboard(customSnippet)}
+                  >
+                    Copy
+                  </button>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <p>No metrics yet for this device.</p>
+              <p className="muted" style={{ fontSize: 12 }}>
+                Send lines like{' '}
+                <code className="mono">@trace ram=48.2 heap=31.0 cpu=12.5</code> from your firmware.
+              </p>
+              <button className="btn btn-sm btn-secondary mt-2" onClick={() => setShowSnippet((s) => !s)}>
+                {showSnippet ? 'Hide' : 'Show'} firmware snippet
+              </button>
+              {showSnippet && (
+                <div className="code-block mt-2" style={{ textAlign: 'left' }}>
+                  <pre>{customSnippet}</pre>
+                </div>
+              )}
+            </>
           )}
         </div>
       )}

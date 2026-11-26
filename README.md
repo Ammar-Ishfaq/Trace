@@ -54,7 +54,37 @@ python src/agent.py --port /dev/ttyUSB0 --baud 115200
 
 ## Device integration
 
-### Metrics
+### TraceMonitor library
+
+[TraceMonitor](https://github.com/Ammar-Ishfaq/TraceMonitor) is a separate, Apache-2.0 licensed Arduino / PlatformIO library for ESP8266 and ESP32 (so it can be used in closed-source firmware, while the Trace app itself is GPL-3.0). Add it to your firmware and Trace shows live RAM, heap, stack, loop timing and uptime.
+
+**PlatformIO (zero code)**
+```ini
+lib_deps = https://github.com/Ammar-Ishfaq/TraceMonitor.git#v0.1.0
+build_flags = -D TRACE_MONITOR_AUTO=1
+```
+No source changes: the library starts itself and stays silent until your sketch calls `Serial.begin()`.
+
+**Arduino IDE (2-line manual)**
+Download the ZIP from the [TraceMonitor releases](https://github.com/Ammar-Ishfaq/TraceMonitor/releases), add it via *Sketch → Include Library → Add .ZIP Library*, then add:
+```cpp
+#include <TraceMonitor.h>
+void setup() {
+  Serial.begin(115200);
+  TraceMonitor.begin();
+}
+```
+
+**Disable for release builds**
+Compile the library away to empty no-ops with zero flash/RAM cost:
+```ini
+build_flags = -D TRACE_MONITOR=0
+```
+
+The Trace app (frontend + backend) remains licensed under GPL-3.0-only. TraceMonitor is Apache-2.0 so you can embed it in proprietary firmware without GPL obligations.
+
+### Metrics (manual / generic firmware)
+
 Send lines like `@trace ram=48.2 heap=31.0 cpu=12.5` over serial. Trace parses them automatically and updates the live chart.
 
 C snippets:

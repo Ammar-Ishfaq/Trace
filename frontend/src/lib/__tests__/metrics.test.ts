@@ -44,4 +44,53 @@ describe('parseMetricsLine', () => {
       ram: 10,
     })
   })
+
+  it('parses ESP8266 TraceMonitor line', () => {
+    const line = '@trace ram_used=40960 ram_total=81920 heap_free=45000 heap_total=60000 heap_max_block=40000 heap_frag=12 stack_free=1024 loop_hz=1234 loop_max_us=850 uptime_s=3600'
+    const result = parseMetricsLine(line)
+    expect(result).toEqual({
+      ram: expect.closeTo(50, 0.1),
+      heap: expect.closeTo(25, 0.1),
+      extra: {
+        heap_max_block: 40000,
+        heap_frag: 12,
+        stack_free: 1024,
+        loop_hz: 1234,
+        loop_max_us: 850,
+        uptime_s: 3600,
+      },
+    })
+  })
+
+  it('parses ESP32 TraceMonitor line with loop metrics', () => {
+    const line = '@trace ram_used=65432 ram_total=327680 heap_free=210000 heap_total=327680 heap_min_free=180000 heap_max_block=131072 stack_free=2048 loop_hz=1234 loop_max_us=420 uptime_s=3600'
+    const result = parseMetricsLine(line)
+    expect(result).toEqual({
+      ram: expect.closeTo(20, 0.1),
+      heap: expect.closeTo(35.9, 0.1),
+      extra: {
+        heap_min_free: 180000,
+        heap_max_block: 131072,
+        stack_free: 2048,
+        loop_hz: 1234,
+        loop_max_us: 420,
+        uptime_s: 3600,
+      },
+    })
+  })
+
+  it('parses ESP32 TraceMonitor line without loop metrics', () => {
+    const line = '@trace ram_used=65432 ram_total=327680 heap_free=210000 heap_total=327680 heap_min_free=180000 heap_max_block=131072 stack_free=2048 uptime_s=3600'
+    const result = parseMetricsLine(line)
+    expect(result).toEqual({
+      ram: expect.closeTo(20, 0.1),
+      heap: expect.closeTo(35.9, 0.1),
+      extra: {
+        heap_min_free: 180000,
+        heap_max_block: 131072,
+        stack_free: 2048,
+        uptime_s: 3600,
+      },
+    })
+  })
 })

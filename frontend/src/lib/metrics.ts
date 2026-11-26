@@ -2,6 +2,7 @@ export interface MetricsResult {
   ram?: number
   heap?: number
   cpu?: number
+  extra?: Record<string, number>
 }
 
 export function parseMetricsLine(line: string): MetricsResult | null {
@@ -38,6 +39,25 @@ export function parseMetricsLine(line: string): MetricsResult | null {
 
   if (result.ram == null && result.heap == null && result.cpu == null) {
     return null
+  }
+
+  const extraKeys = [
+    'heap_min_free',
+    'heap_max_block',
+    'heap_frag',
+    'stack_free',
+    'loop_hz',
+    'loop_max_us',
+    'uptime_s',
+  ]
+  const extra: Record<string, number> = {}
+  for (const k of extraKeys) {
+    if (raw[k] != null) {
+      extra[k] = raw[k]
+    }
+  }
+  if (Object.keys(extra).length > 0) {
+    result.extra = extra
   }
 
   return result
