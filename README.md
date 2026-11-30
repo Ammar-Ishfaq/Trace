@@ -13,7 +13,7 @@ A browser-based serial workbench for embedded developers. Local-first: your data
 - **Device Fleet** - Register and manage devices locally.
 - **Protocol Decoder** - Decode raw hex bytes for Modbus RTU, CAN Bus, and BLE GATT frames. Runs entirely client-side.
 - **Protocol Playground** - Build command sequences and auto-generate C code. Saved locally.
-- **Memory Profiler** - View live and historical RAM/heap/CPU metrics per device from `@trace` lines on the serial stream. Stored in IndexedDB.
+- **Memory Profiler** - View live and historical RAM/heap metrics per device from `@trace` lines on the serial stream, plus CPU load when your firmware sends a `cpu=` value (TraceMonitor does not; see [Metrics](#metrics-manual--generic-firmware)). Stored in IndexedDB.
 - **Firmware Flash** - Flash ESP32 family and ESP8266/NodeMCU (esptool-js), STM32 (AN3155 UART bootloader), or generic XMODEM devices directly over WebSerial.
 - **Crash Symbolization** - Load your device .elf to resolve backtrace addresses to function names automatically from serial output.
 
@@ -85,7 +85,7 @@ The Trace app (frontend + backend) remains licensed under GPL-3.0-only. TraceMon
 
 ### Metrics (manual / generic firmware)
 
-Send lines like `@trace ram=48.2 heap=31.0 cpu=12.5` over serial. Trace parses them automatically and updates the live chart.
+Send lines like `@trace ram=48.2 heap=31.0 cpu=12.5` over serial. Trace parses them automatically and updates the live chart. All keys are optional; `cpu` is only charted if your firmware measures and sends it.
 
 C snippets:
 ```c
