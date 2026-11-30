@@ -6,6 +6,8 @@
 
 A browser-based serial workbench for embedded developers. Local-first: your data stays in your browser via IndexedDB. No accounts, no cloud lock-in.
 
+**▶ Try it live: [ammar-ishfaq.github.io/Trace](https://ammar-ishfaq.github.io/Trace/)** (Chrome or Edge, nothing to install)
+
 ## Features
 
 - **Memory Map** - Static flash and RAM usage analysis from your device .elf file. Works for any board with no firmware change and no hardware connection. Shows per-region breakdowns, largest functions and variables, and build-time memory totals.
